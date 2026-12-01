@@ -1,0 +1,423 @@
+{
+  "info": {
+    "name": "Ingatlan API — tesztek",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Lista",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"A válasz JSON\", () => {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+              "});",
+              "",
+              "const lista = pm.response.json();",
+              "",
+              "pm.test(\"Tömb, 12 ingatlannal\", () => {",
+              "  pm.expect(lista).to.be.an(\"array\");",
+              "  pm.expect(lista).to.have.lengthOf(12);",
+              "});",
+              "",
+              "const ingatlanSema = {",
+              "  type: \"object\",",
+              "  required: [\"id\", \"varos\", \"tipus\", \"alapterulet\", \"szobak\", \"ar\"],",
+              "  properties: {",
+              "    id: { type: \"integer\" },",
+              "    varos: { type: \"string\" },",
+              "    tipus: { type: \"string\", enum: [\"lakás\", \"ház\"] },",
+              "    alapterulet: { type: \"number\" },",
+              "    szobak: { type: \"integer\" },",
+              "    ar: { type: \"number\" },",
+              "  },",
+              "};",
+              "",
+              "pm.test(\"Minden elem ingatlan alakú\", () => {",
+              "  pm.response.to.have.jsonSchema({ type: \"array\", items: ingatlanSema });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Szűrés városra",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const lista = pm.response.json();",
+              "",
+              "pm.test(\"3 szegedi ingatlan\", () => {",
+              "  pm.expect(lista).to.have.lengthOf(3);",
+              "  pm.expect(lista.every((i) => i.varos === \"Szeged\")).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok?varos=Szeged",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok"
+          ],
+          "query": [
+            {
+              "key": "varos",
+              "value": "Szeged"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Egy ingatlan",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const ingatlan = pm.response.json();",
+              "",
+              "pm.test(\"A 3-as: budapesti ház\", () => {",
+              "  pm.expect(ingatlan.id).to.eql(3);",
+              "  pm.expect(ingatlan.varos).to.eql(\"Budapest\");",
+              "  pm.expect(ingatlan.tipus).to.eql(\"ház\");",
+              "});",
+              "",
+              "const ingatlanSema = {",
+              "  type: \"object\",",
+              "  required: [\"id\", \"varos\", \"tipus\", \"alapterulet\", \"szobak\", \"ar\"],",
+              "  properties: {",
+              "    id: { type: \"integer\" },",
+              "    varos: { type: \"string\" },",
+              "    tipus: { type: \"string\", enum: [\"lakás\", \"ház\"] },",
+              "    alapterulet: { type: \"number\" },",
+              "    szobak: { type: \"integer\" },",
+              "    ar: { type: \"number\" },",
+              "  },",
+              "};",
+              "",
+              "pm.test(\"Ingatlan alakú\", () => {",
+              "  pm.response.to.have.jsonSchema(ingatlanSema);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok/3",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok",
+            "3"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Nem létező",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 404\", () => {",
+              "  pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Van hibaüzenet\", () => {",
+              "  pm.expect(pm.response.json().hiba).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok/99",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok",
+            "99"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Hibás azonosító",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 400\", () => {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok/abc",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok",
+            "abc"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Új ingatlan",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 201\", () => {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "",
+              "const uj = pm.response.json();",
+              "",
+              "pm.test(\"A Location az új ingatlanra mutat\", () => {",
+              "  pm.expect(pm.response.headers.get(\"Location\")).to.eql(`/api/ingatlanok/${uj.id}`);",
+              "});",
+              "",
+              "pm.test(\"Visszakaptuk, amit küldtünk\", () => {",
+              "  pm.expect(uj.varos).to.eql(\"Eger\");",
+              "  pm.expect(uj.ar).to.eql(36900000);",
+              "});",
+              "",
+              "pm.collectionVariables.set(\"ujId\", uj.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"varos\": \"Eger\", \"tipus\": \"lakás\", \"alapterulet\": 58, \"szobak\": 2, \"ar\": 36900000}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Hibás új ingatlan",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 400\", () => {",
+              "  pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test(\"Van hibaüzenet\", () => {",
+              "  pm.expect(pm.response.json().hiba).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"varos\": \"Eger\", \"tipus\": \"lakás\", \"alapterulet\": 58, \"szobak\": 2}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Az új ingatlan",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Ez az egri lakás\", () => {",
+              "  pm.expect(pm.response.json().varos).to.eql(\"Eger\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok/{{ujId}}",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok",
+            "{{ujId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Törlés",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 204\", () => {",
+              "  pm.response.to.have.status(204);",
+              "});",
+              "",
+              "pm.test(\"A törzs üres\", () => {",
+              "  pm.expect(pm.response.text()).to.eql(\"\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok/{{ujId}}",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok",
+            "{{ujId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Törlés után",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"A státusz 404\", () => {",
+              "  pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{host}}/ingatlanok/{{ujId}}",
+          "host": [
+            "{{host}}"
+          ],
+          "path": [
+            "ingatlanok",
+            "{{ujId}}"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "ujId",
+      "value": ""
+    }
+  ]
+}
